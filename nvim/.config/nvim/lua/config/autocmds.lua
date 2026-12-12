@@ -1,16 +1,11 @@
 -- =============================================================================
--- lua/config/autocmds.lua — Autocommands and filetype-specific settings
--- =============================================================================
--- CHANGE SUMMARY:
---   • Python: added makeprg + errorformat for quickfix-based error navigation
---   • Python: removed <F5>/<F6> (now used by DAP — see keymaps.lua)
---   • Python: removed <leader>r (now used by iron.nvim REPL — see keymaps.lua)
+-- lua/config/autocmds.lua — Autocommands and Go / Rust / Python filetype tuning
 -- =============================================================================
 
 local augroup = vim.api.nvim_create_augroup
 local autocmd = vim.api.nvim_create_autocmd
 
--- ── Highlight on Yank ──
+-- Highlight on Yank
 augroup("YankHighlight", { clear = true })
 autocmd("TextYankPost", {
   group = "YankHighlight",
@@ -19,47 +14,75 @@ autocmd("TextYankPost", {
   end,
 })
 
--- ── Python-specific Settings ──
+-- Go settings (real tabs, 120 col guide, :make -> go test)
+augroup("GoSettings", { clear = true })
+autocmd("FileType", {
+  group = "GoSettings",
+  pattern = "go",
+  callback = function()
+    vim.opt_local.expandtab = false
+    vim.opt_local.tabstop = 4
+    vim.opt_local.shiftwidth = 4
+    vim.opt_local.colorcolumn = "120"
+    vim.opt_local.makeprg = "go test ./..."
+    vim.keymap.set("n", "<leader>m", "<cmd>make<CR>", {
+      buffer = true,
+      desc = "Run go test (:make -> quickfix)",
+    })
+  end,
+})
+
+-- Rust settings (4 spaces, 100 col guide, :make -> cargo check)
+augroup("RustSettings", { clear = true })
+autocmd("FileType", {
+  group = "RustSettings",
+  pattern = "rust",
+  callback = function()
+    vim.opt_local.expandtab = true
+    vim.opt_local.tabstop = 4
+    vim.opt_local.shiftwidth = 4
+    vim.opt_local.colorcolumn = "100"
+    vim.opt_local.makeprg = "cargo check"
+    vim.keymap.set("n", "<leader>m", "<cmd>make<CR>", {
+      buffer = true,
+      desc = "Run cargo check (:make -> quickfix)",
+    })
+  end,
+})
+
+-- Python settings (4 spaces, 88 col guide, traceback errorformat, # %% highlight)
 augroup("PythonSettings", { clear = true })
 autocmd("FileType", {
   group = "PythonSettings",
   pattern = "python",
   callback = function()
+    vim.opt_local.expandtab = true
     vim.opt_local.tabstop = 4
     vim.opt_local.shiftwidth = 4
     vim.opt_local.colorcolumn = "88"
+    vim.fn.matchadd("Title", "^# %%.*$")
 
-    -- NEW: makeprg + errorformat for Python.
-    -- Run with :make — errors land in the quickfix list automatically.
-    -- Navigate errors with <leader>j / <leader>k (cnext/cprev in keymaps.lua)
-    -- or use <leader>sd (Telescope diagnostics) for a searchable list.
-    --
-    -- The errorformat pattern parses standard Python tracebacks:
-    --   File "path/to/file.py", line 42, in function_name
-    --       some_code_here
-    --   ErrorType: message
     vim.opt_local.makeprg = "python %"
     vim.opt_local.errorformat = table.concat({
-      '%A  File "%f"\\, line %l\\, in %o',  -- traceback "File" line
-      '%A  File "%f"\\, line %l',            -- traceback without function
-      "%C    %.%#",                           -- continuation (code context)
-      "%Z%[%^ ]%\\@=%m",                     -- error message (first non-space)
-      "%-G%.%#",                              -- ignore everything else
+      '%A  File "%f"\\, line %l\\, in %o',
+      '%A  File "%f"\\, line %l',
+      "%C    %.%#",
+      "%Z%[%^ ]%\\@=%m",
+      "%-G%.%#",
     }, ",")
 
-    -- <leader>m: run current file via :make (errors go to quickfix)
     vim.keymap.set("n", "<leader>m", "<cmd>make<CR>", {
       buffer = true,
-      desc = "Run Python file (:make → quickfix)",
+      desc = "Run Python file (:make -> quickfix)",
     })
   end,
 })
 
--- ── Trim Trailing Whitespace on Save ──
+-- Trim trailing whitespace on save
 augroup("TrimWhitespace", { clear = true })
 autocmd("BufWritePre", {
   group = "TrimWhitespace",
-  pattern = { "*.py", "*.lua", "*.toml", "*.md" },
+  pattern = { "*.py", "*.go", "*.rs", "*.lua", "*.toml", "*.md" },
   callback = function()
     local save_cursor = vim.fn.getpos(".")
     vim.cmd([[%s/\s\+$//e]])
@@ -67,7 +90,7 @@ autocmd("BufWritePre", {
   end,
 })
 
--- ── Restore Cursor Position on Reopen ──
+-- Restore cursor position on reopen
 augroup("RestoreCursor", { clear = true })
 autocmd("BufReadPost", {
   group = "RestoreCursor",
@@ -80,7 +103,7 @@ autocmd("BufReadPost", {
   end,
 })
 
--- ── Terminal Settings ──
+-- Terminal settings
 augroup("TerminalSettings", { clear = true })
 autocmd("TermOpen", {
   group = "TerminalSettings",
@@ -89,17 +112,5 @@ autocmd("TermOpen", {
     vim.opt_local.relativenumber = false
     vim.cmd("startinsert")
     vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { buffer = true, desc = "Exit terminal mode" })
-  end,
-})
-
--- ── Iron.nvim cell markers — highlight # %% lines ──                    NEW
--- Makes cell boundaries visible when editing Python files with iron.nvim.
-augroup("IronCellHighlight", { clear = true })
-autocmd("FileType", {
-  group = "IronCellHighlight",
-  pattern = "python",
-  callback = function()
-    -- Highlight # %% markers using the same style as code comments but bolder
-    vim.fn.matchadd("Todo", "^# %%.*$")
   end,
 })

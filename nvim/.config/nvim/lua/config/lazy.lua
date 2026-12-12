@@ -28,10 +28,7 @@ end
 
 if not vim.uv.fs_stat(lazy_path) then
   vim.schedule(function()
-    vim.notify(
-      "Offline mode: lazy.nvim is missing at " .. lazy_path,
-      vim.log.levels.ERROR
-    )
+    vim.notify("Offline mode: lazy.nvim is missing at " .. lazy_path, vim.log.levels.ERROR)
   end)
   return
 end
@@ -71,6 +68,8 @@ local function plugin(repo, opts)
   return spec
 end
 
+-- All plugins are pure Lua/Vimscript so the offline Windows zip bundle requires
+-- zero native C/Rust compilation on locked-down machines.
 local specs = {
   plugin("catppuccin/nvim", { name = "catppuccin", priority = 1000 }),
   plugin("nvim-lualine/lualine.nvim"),
@@ -81,29 +80,34 @@ local specs = {
     branch = "master",
     build = treesitter_build,
   }),
+  plugin("nvim-treesitter/nvim-treesitter-context"),
   plugin("hrsh7th/nvim-cmp"),
   plugin("hrsh7th/cmp-nvim-lsp"),
   plugin("hrsh7th/cmp-buffer"),
   plugin("hrsh7th/cmp-path"),
   plugin("saadparwaiz1/cmp_luasnip"),
   plugin("L3MON4D3/LuaSnip"),
+  plugin("rafamadriz/friendly-snippets"),
   plugin("lewis6991/gitsigns.nvim"),
   plugin("numToStr/Comment.nvim"),
   plugin("windwp/nvim-autopairs"),
   plugin("folke/which-key.nvim"),
-  plugin("ggandor/leap.nvim"),
-  plugin("akinsho/toggleterm.nvim"),
+  plugin("folke/flash.nvim"),
+  plugin("folke/trouble.nvim"),
   plugin("folke/todo-comments.nvim"),
+  plugin("akinsho/toggleterm.nvim"),
   plugin("stevearc/conform.nvim"),
   plugin("NMAC427/guess-indent.nvim"),
   plugin("ray-x/lsp_signature.nvim"),
   plugin("neovim/nvim-lspconfig"),
+  plugin("Saecki/crates.nvim"),
   plugin("mfussenegger/nvim-dap"),
   plugin("mfussenegger/nvim-dap-python"),
+  plugin("leoluz/nvim-dap-go"),
   plugin("rcarriga/nvim-dap-ui"),
   plugin("nvim-neotest/nvim-nio"),
   plugin("Vigemus/iron.nvim"),
-  plugin("ThePrimeagen/harpoon", { branch = "master" }),
+  plugin("ThePrimeagen/harpoon", { branch = "harpoon2" }),
   plugin("mbbill/undotree"),
   plugin("tpope/vim-fugitive"),
   plugin("kylechui/nvim-surround"),

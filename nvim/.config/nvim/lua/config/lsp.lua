@@ -1,25 +1,10 @@
 -- =============================================================================
--- lua/config/lsp.lua — LSP configuration (Neovim 0.11+ native API)
--- =============================================================================
---
--- Keymap convention (kickstart style):
---   gr*  — all LSP navigation/actions grouped under "gr" prefix
---     grd = go to definition
---     gri = go to implementation
---     grr = find references
---     grD = go to declaration
---     grt = go to type definition
---     grn = rename symbol
---     gra = code action
---   gO   = document symbols
---   gW   = workspace symbols
---   K    = hover documentation
---   <C-s>= signature help (insert mode)
+-- lua/config/lsp.lua — Native Neovim 0.11+ LSP setup (Go, Rust, Python, Lua)
 -- =============================================================================
 
 local paths = require("config.paths")
 
--- ── Capabilities (nvim-cmp integration) ──────────────────────────────────────
+-- Capabilities (nvim-cmp integration)
 local ok_cmp, cmp_nvim_lsp = pcall(require, "cmp_nvim_lsp")
 if ok_cmp then
   vim.lsp.config("*", {
@@ -27,14 +12,14 @@ if ok_cmp then
   })
 end
 
--- ── LspAttach: keymaps when any LSP server attaches ──────────────────────────
+-- LspAttach: buffer-local keymaps
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("UserLspKeymaps", { clear = true }),
   callback = function(ev)
     local bufnr = ev.buf
     local client = vim.lsp.get_client_by_id(ev.data.client_id)
 
-    -- Disable hover for ruff (let pyright handle it)
+    -- Disable hover for ruff so basedpyright/pyright owns documentation
     if client and client.name == "ruff" then
       client.server_capabilities.hoverProvider = false
     end
@@ -43,9 +28,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
       vim.keymap.set(mode, keys, func, { buffer = bufnr, desc = "LSP: " .. desc })
     end
 
-    -- ── Navigation (kickstart: gr* prefix, Telescope-powered) ──
     local ok_tb, tb = pcall(require, "telescope.builtin")
-
     if ok_tb then
       bmap("n", "grd", tb.lsp_definitions, "[G]oto [D]efinition")
       bmap("n", "gri", tb.lsp_implementations, "[G]oto [I]mplementation")
@@ -61,7 +44,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
     bmap("n", "grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
 
-    -- Familiar Vim and VS Code/Zed aliases alongside Neovim 0.11 defaults.
+    -- Familiar aliases (aligned with MacBook LazyVim & VS Code)
     bmap("n", "gd", vim.lsp.buf.definition, "Go to definition")
     bmap("n", "gD", vim.lsp.buf.declaration, "Go to declaration")
     bmap("n", "gi", vim.lsp.buf.implementation, "Go to implementation")
@@ -70,16 +53,18 @@ vim.api.nvim_create_autocmd("LspAttach", {
     bmap("n", "<F12>", vim.lsp.buf.definition, "Go to definition")
     bmap("n", "<S-F12>", vim.lsp.buf.references, "Go to references")
 
-    -- ── Code actions (kickstart: gr* prefix) ──
+    -- Code actions & rename (kickstart + LazyVim <leader>c* aliases)
     bmap("n", "grn", vim.lsp.buf.rename, "[R]e[n]ame")
+    bmap("n", "<leader>cr", vim.lsp.buf.rename, "Rename symbol")
     bmap("n", "<F2>", vim.lsp.buf.rename, "Rename symbol")
     bmap({ "n", "v" }, "gra", vim.lsp.buf.code_action, "[G]oto Code [A]ction")
+    bmap({ "n", "v" }, "<leader>ca", vim.lsp.buf.code_action, "Code Action")
 
-    -- ── Documentation ──
+    -- Documentation
     bmap("n", "K", vim.lsp.buf.hover, "Hover documentation")
     bmap("i", "<C-s>", vim.lsp.buf.signature_help, "Signature help")
 
-    -- ── Diagnostics ──
+    -- Diagnostics
     bmap("n", "]d", function() vim.diagnostic.jump({ count = 1 }) end, "Next diagnostic")
     bmap("n", "[d", function() vim.diagnostic.jump({ count = -1 }) end, "Prev diagnostic")
     bmap("n", "]e", function()
@@ -93,14 +78,14 @@ vim.api.nvim_create_autocmd("LspAttach", {
     bmap("n", "gl", vim.diagnostic.open_float, "Show line diagnostic")
     bmap("n", "<leader>q", vim.diagnostic.setloclist, "Diagnostics to loclist")
 
-    -- ── Toggle inlay hints (kickstart: <leader>th) ──
+    -- Toggle inlay hints
     if client and client:supports_method("textDocument/inlayHint", bufnr) then
       bmap("n", "<leader>th", function()
-        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = bufnr })
+        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = bufnr }))
       end, "[T]oggle Inlay [H]ints")
     end
 
-    -- ── Document highlight (highlight symbol under cursor) ──
+    -- Document highlight
     if client and client:supports_method("textDocument/documentHighlight", bufnr) then
       local hl_augroup = vim.api.nvim_create_augroup("LspDocumentHighlight", { clear = false })
       vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
@@ -124,15 +109,21 @@ vim.api.nvim_create_autocmd("LspAttach", {
   end,
 })
 
--- ── Diagnostic display ───────────────────────────────────────────────────────
+-- Diagnostic display (ASCII-safe when have_nerd_font = false)
+local nerd = vim.g.have_nerd_font == true
 vim.diagnostic.config({
-  virtual_text = { prefix = "●", spacing = 4 },
+  virtual_text = { prefix = nerd and "●" or "*", spacing = 4 },
   signs = {
-    text = {
-      [vim.diagnostic.severity.ERROR] = " ",
-      [vim.diagnostic.severity.WARN]  = " ",
-      [vim.diagnostic.severity.HINT]  = "󰠠 ",
-      [vim.diagnostic.severity.INFO]  = " ",
+    text = nerd and {
+      [vim.diagnostic.severity.ERROR] = " ",
+      [vim.diagnostic.severity.WARN] = " ",
+      [vim.diagnostic.severity.HINT] = "󰠠 ",
+      [vim.diagnostic.severity.INFO] = " ",
+    } or {
+      [vim.diagnostic.severity.ERROR] = "E",
+      [vim.diagnostic.severity.WARN] = "W",
+      [vim.diagnostic.severity.HINT] = "H",
+      [vim.diagnostic.severity.INFO] = "I",
     },
   },
   underline = true,
@@ -142,7 +133,49 @@ vim.diagnostic.config({
   jump = { float = true },
 })
 
--- ── Server configurations ────────────────────────────────────────────────────
+-- ── Go (gopls) ───────────────────────────────────────────────────────────────
+vim.lsp.config("gopls", {
+  settings = {
+    gopls = {
+      gofumpt = true,
+      staticcheck = true,
+      usePlaceholders = true,
+      completeUnimported = true,
+      analyses = {
+        nilness = true,
+        unusedparams = true,
+        unusedwrite = true,
+        useany = true,
+      },
+      hints = {
+        assignVariableTypes = true,
+        compositeLiteralFields = true,
+        compositeLiteralTypes = true,
+        constantValues = true,
+        functionTypeParameters = true,
+        parameterNames = true,
+        rangeVariableTypes = true,
+      },
+    },
+  },
+})
+
+-- ── Python (basedpyright if installed, else pyright + ruff) ──────────────────
+local python_lsp = vim.fn.executable("basedpyright-langserver") == 1 and "basedpyright" or "pyright"
+
+vim.lsp.config("basedpyright", {
+  settings = {
+    basedpyright = {
+      analysis = {
+        typeCheckingMode = "standard",
+        autoSearchPaths = true,
+        useLibraryCodeForTypes = true,
+        autoImportCompletions = true,
+        diagnosticMode = "openFilesOnly",
+      },
+    },
+  },
+})
 
 vim.lsp.config("pyright", {
   settings = {
@@ -159,19 +192,40 @@ vim.lsp.config("pyright", {
 })
 
 vim.lsp.config("ruff", {
-  -- Ruff has path handling problems on the work machine's mapped network drive
-  -- and on UNC shares. Not calling on_dir prevents the client from starting.
+  -- Ruff has path handling problems on mapped network drives (G:\) and UNC shares.
   root_dir = function(bufnr, on_dir)
     local filename = vim.api.nvim_buf_get_name(bufnr)
     if paths.is_network_path(filename) then
       return
     end
-
     local root = vim.fs.root(filename, { "pyproject.toml", "ruff.toml", ".ruff.toml", ".git" })
     on_dir(root or vim.fs.dirname(filename))
   end,
 })
 
+-- ── Rust (rust-analyzer with clippy + proc-macros + inlay hints) ─────────────
+vim.lsp.config("rust_analyzer", {
+  settings = {
+    ["rust-analyzer"] = {
+      cargo = {
+        allFeatures = true,
+        buildScripts = { enable = true },
+      },
+      check = {
+        command = "clippy",
+        extraArgs = { "--no-deps" },
+      },
+      procMacro = { enable = true },
+      inlayHints = {
+        chainingHints = { enable = true },
+        parameterHints = { enable = true },
+        typeHints = { enable = true },
+      },
+    },
+  },
+})
+
+-- ── Lua ──────────────────────────────────────────────────────────────────────
 vim.lsp.config("lua_ls", {
   settings = {
     Lua = {
@@ -183,7 +237,4 @@ vim.lsp.config("lua_ls", {
   },
 })
 
-vim.lsp.config("rust_analyzer", {})
-
--- ── Enable servers ───────────────────────────────────────────────────────────
-vim.lsp.enable({ "pyright", "ruff", "lua_ls", "rust_analyzer" })
+vim.lsp.enable({ "gopls", python_lsp, "ruff", "rust_analyzer", "lua_ls" })

@@ -1,0 +1,5 @@
+
+# Built offline release bundles
+dist/
+__pycache__/
+*.pyc

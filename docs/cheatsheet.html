@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Neovim Power Guide — Go / Rust / Python</title>
+<style>
+  :root {
+    --bg: #11111b;
+    --surface: #181825;
+    --card-bg: #1e1e2e;
+    --card-border: #313244;
+    --text: #cdd6f4;
+    --subtext: #a6adc8;
+    --muted-text: #7f849c;
+    --kbd-bg: #313244;
+    --kbd-border: #45475a;
+    --kbd-text: #f5e0dc;
+    --blue: #89b4fa;
+    --sky: #74c7ec;
+    --teal: #94e2d5;
+    --green: #a6e3a1;
+    --peach: #fab387;
+    --yellow: #f9e2af;
+    --mauve: #cba6f7;
+    --pink: #f5c2e7;
+    --red: #f38ba8;
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --mono: ui-monospace, "JetBrainsMono Nerd Font", "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, rgba(137,180,250,0.14), rgba(203,166,247,0.12) 55%, rgba(250,179,135,0.10));
+    border: 1px solid var(--card-border);
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    margin: 0 0 4px 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hero p {
+    margin: 0;
+    color: var(--subtext);
+    font-size: 13px;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: var(--surface);
+    color: var(--subtext);
+  }
+  .badge.go { border-color: rgba(116,199,236,0.45); color: var(--sky); }
+  .badge.rs { border-color: rgba(250,179,135,0.45); color: var(--peach); }
+  .badge.py { border-color: rgba(166,227,161,0.45); color: var(--green); }
+  .badge.ai { border-color: rgba(203,166,247,0.45); color: var(--mauve); }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tab {
+    border: 1px solid var(--card-border);
+    background: var(--surface);
+    color: var(--subtext);
+    padding: 7px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+  }
+  .tab:hover { color: var(--text); border-color: var(--blue); }
+  .tab.active {
+    background: rgba(137,180,250,0.18);
+    border-color: var(--blue);
+    color: var(--text);
+  }
+
+  .search {
+    flex: 1 1 220px;
+    max-width: 300px;
+    position: relative;
+  }
+  .search input {
+    width: 100%;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--card-border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .search input:focus { border-color: var(--blue); }
+  .search input::placeholder { color: var(--muted-text); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Leader Map */
+  .leader-map {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--subtext);
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .leader-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .leader-tile {
+    padding: 10px 11px;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-left: 3px solid var(--accent, var(--blue));
+  }
+  .leader-tile .key {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--accent, var(--blue));
+    margin-bottom: 2px;
+  }
+  .leader-tile .label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .leader-tile .sub {
+    font-size: 11px;
+    color: var(--muted-text);
+    margin-top: 2px;
+  }
+
+  /* Cards Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(137,180,250,0.14);
+    color: var(--blue);
+  }
+  .pill.go { background: rgba(116,199,236,0.14); color: var(--sky); }
+  .pill.rs { background: rgba(250,179,135,0.14); color: var(--peach); }
+  .pill.py { background: rgba(166,227,161,0.14); color: var(--green); }
+  .pill.ai { background: rgba(203,166,247,0.14); color: var(--mauve); }
+  .pill.warn { background: rgba(249,226,175,0.14); color: var(--yellow); }
+
+  .rows { display: flex; flex-direction: column; gap: 7px; }
+  .row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+  }
+  .row .desc {
+    color: var(--subtext);
+    font-size: 13px;
+    text-align: right;
+  }
+  .row .desc strong { color: var(--text); font-weight: 600; }
+  .keys { display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+
+  kbd {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--kbd-bg);
+    border: 1px solid var(--kbd-border);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.35);
+    color: var(--kbd-text);
+    white-space: nowrap;
+  }
+
+  .tip {
+    font-size: 12px;
+    color: var(--subtext);
+    background: var(--surface);
+    border-left: 3px solid var(--teal);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-top: auto;
+  }
+  .tip strong { color: var(--teal); }
+
+  /* Workflow Strips */
+  .flow {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--card-border);
+    border-radius: 9px;
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 135px;
+    flex: 1 1 140px;
+  }
+  .step .s-title { font-size: 12px; font-weight: 700; color: var(--text); }
+  .step .s-sub { font-size: 11.5px; color: var(--subtext); }
+  .arrow { color: var(--muted-text); font-weight: 700; font-family: var(--mono); }
+
+  /* Comparison Table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--card-border);
+    font-size: 13px;
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface);
+    color: var(--subtext);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  tr:last-child td { border-bottom: none; }
+  .same { color: var(--green); font-weight: 600; }
+  .diff { color: var(--yellow); font-weight: 600; }
+
+  .hidden { display: none !important; }
+  .search-hit {
+    outline: 1px solid rgba(137,180,250,0.45);
+    border-radius: 6px;
+    padding: 4px 6px !important;
+    background: rgba(137,180,250,0.08);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <h1>Neovim Power Guide <span style="color:var(--mauve);font-weight:500;font-size:15px;">Catppuccin Mocha</span></h1>
+      <p>Leader = <kbd>Space</kbd> &nbsp;|&nbsp; Beyond vanilla Vim motions: LSP, Go / Rust / Python, REPL, Debug, Git &amp; AI Sidekick</p>
+    </div>
+    <div class="badges">
+      <span class="badge go">Go · gopls · delve</span>
+      <span class="badge rs">Rust · rustaceanvim · clippy</span>
+      <span class="badge py">Python · basedpyright · ruff · iron</span>
+      <span class="badge ai">AI · Sidekick CLI</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="overview">1. Keymap &amp; Power Features</button>
+      <button class="tab" data-tab="langs">2. Go / Rust / Python</button>
+      <button class="tab" data-tab="flows">3. Debug, Test, Git &amp; AI</button>
+      <button class="tab" data-tab="compare">4. Mac vs Windows</button>
+    </div>
+    <div class="search">
+      <input id="filterInput" type="search" placeholder="Filter shortcuts (e.g. rust, cell, debug, harpoon)..." />
+    </div>
+  </div>
+
+  <!-- TAB 1: OVERVIEW -->
+  <div id="tab-overview" class="panel active">
+    <div class="leader-map">
+      <div class="section-title">Mental Model: Space (&lt;leader&gt;) Prefix Map</div>
+      <div class="leader-grid">
+        <div class="leader-tile" style="--accent:var(--blue)"><div class="key">Space f</div><div class="label">Files &amp; Buffers</div><div class="sub">ff files · fg grep · fr recent</div></div>
+        <div class="leader-tile" style="--accent:var(--sky)"><div class="key">Space s</div><div class="label">Search (Snacks)</div><div class="sub">sg grep · ss symbols · su undo</div></div>
+        <div class="leader-tile" style="--accent:var(--teal)"><div class="key">Space c</div><div class="label">Code &amp; LSP</div><div class="sub">ca action · cr rename · cf fmt</div></div>
+        <div class="leader-tile" style="--accent:var(--green)"><div class="key">Space t</div><div class="label">Test (Neotest)</div><div class="sub">tr nearest · tt file · td debug</div></div>
+        <div class="leader-tile" style="--accent:var(--red)"><div class="key">Space d</div><div class="label">Debug (DAP)</div><div class="sub">db bp · dc run · du UI · F5–F11</div></div>
+        <div class="leader-tile" style="--accent:var(--peach)"><div class="key">Space r</div><div class="label">Python REPL</div><div class="sub">rr open · rb # %% cell · rB next</div></div>
+        <div class="leader-tile" style="--accent:var(--mauve)"><div class="key">Space a</div><div class="label">AI Sidekick</div><div class="sub">aa CLI · as pick · av send sel</div></div>
+        <div class="leader-tile" style="--accent:var(--yellow)"><div class="key">Space g</div><div class="label">Git &amp; Hunks</div><div class="sub">gg LazyGit · gh* hunks · gb blame</div></div>
+        <div class="leader-tile" style="--accent:var(--pink)"><div class="key">Space H / 1-9</div><div class="label">Harpoon 2</div><div class="sub">H pin · h menu · 1-9 jump</div></div>
+        <div class="leader-tile" style="--accent:var(--sky)"><div class="key">Space x</div><div class="label">Trouble &amp; Void</div><div class="sub">xx diag · xX buf · x black-hole</div></div>
+        <div class="leader-tile" style="--accent:var(--teal)"><div class="key">Space u / U</div><div class="label">UI &amp; Undotree</div><div class="sub">uh hints · uw wrap · U tree</div></div>
+        <div class="leader-tile" style="--accent:var(--blue)"><div class="key">Space Space</div><div class="label">Quick Jump</div><div class="sub">Files (Mac) / Buffers (Win)</div></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><h2>Fast Navigation &amp; Jumping</h2><span class="pill">Flash + Harpoon</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys"><kbd>s</kbd> + 2 chars</div><div class="desc"><strong>Flash Jump</strong> anywhere visible on screen</div></div>
+          <div class="row"><div class="keys"><kbd>S</kbd></div><div class="desc"><strong>Flash Treesitter</strong> select syntax node</div></div>
+          <div class="row"><div class="keys"><kbd>y</kbd><kbd>r</kbd> + label + <kbd>iw</kbd></div><div class="desc"><strong>Remote Yank</strong> text elsewhere without moving!</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>H</kbd> / <kbd>Space</kbd><kbd>h</kbd></div><div class="desc"><strong>Harpoon</strong> pin file / open menu (<kbd>a</kbd>/<kbd>o</kbd> on Win)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>1</kbd>…<kbd>9</kbd></div><div class="desc">Instant teleport to pinned Harpoon file</div></div>
+          <div class="row"><div class="keys"><kbd>Ctrl-h/j/k/l</kbd></div><div class="desc">Seamless jump across <strong>nvim splits &amp; tmux panes</strong></div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>e</kbd></div><div class="desc">File explorer (Snacks tree on Mac · netrw on Win)</div></div>
+        </div>
+        <div class="tip"><strong>Pro habit:</strong> Pin your 3–4 active files with <kbd>Space H</kbd>, then bounce with <kbd>Space 1</kbd>–<kbd>4</kbd> instead of hunting tabs.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Your Ergonomics &amp; Clipboard</h2><span class="pill warn">Clean OS Clipboard</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys"><kbd>j</kbd><kbd>k</kbd> (insert)</div><div class="desc">Exit insert mode without reaching Esc</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>y</kbd> / <kbd>Space</kbd><kbd>Y</kbd></div><div class="desc">Copy selection / line to <strong>OS clipboard</strong></div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>p</kbd> (visual)</div><div class="desc">Paste over selection <strong>without losing register</strong></div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>x</kbd> (n/v)</div><div class="desc">Delete to <strong>black-hole register</strong></div></div>
+          <div class="row"><div class="keys"><kbd>J</kbd> / <kbd>K</kbd> (visual)</div><div class="desc">Move selected lines down / up (also <kbd>Opt-j/k</kbd>)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>R</kbd></div><div class="desc">Replace word under cursor across file</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>U</kbd> / <kbd>Space</kbd><kbd>su</kbd></div><div class="desc">Built-in <strong>Undotree</strong> / Snacks Undo Picker</div></div>
+        </div>
+        <div class="tip"><strong>Why clean clipboard?</strong> Regular <kbd>d</kbd>/<kbd>c</kbd>/<kbd>y</kbd> stay internal so you never overwrite something you copied from a browser.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Completion, Surround &amp; Search</h2><span class="pill">blink.cmp</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys"><kbd>Tab</kbd></div><div class="desc"><strong>Accept</strong> completion / next snippet field</div></div>
+          <div class="row"><div class="keys"><kbd>Enter</kbd></div><div class="desc">Normal newline (never accidental accept)</div></div>
+          <div class="row"><div class="keys"><kbd>Ctrl-j</kbd> / <kbd>Ctrl-k</kbd></div><div class="desc">Next / previous completion item</div></div>
+          <div class="row"><div class="keys"><kbd>gsa</kbd> / <kbd>gsd</kbd> / <kbd>gsr</kbd></div><div class="desc"><strong>Surround</strong> add / delete / replace (Mac mini.surround)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>sr</kbd></div><div class="desc"><strong>Grug-Far</strong> project-wide Search &amp; Replace (Mac)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>sg</kbd> / <kbd>Space</kbd><kbd>/</kbd></div><div class="desc">Live grep project / fuzzy search buffer</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ss</kbd> / <kbd>Space</kbd><kbd>sS</kbd></div><div class="desc">LSP symbols in file / whole workspace</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Universal LSP &amp; Diagnostics</h2><span class="pill">Same on Mac &amp; Win</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys"><kbd>gd</kbd> / <kbd>F12</kbd></div><div class="desc">Go to <strong>Definition</strong></div></div>
+          <div class="row"><div class="keys"><kbd>gr</kbd> / <kbd>Shift-F12</kbd></div><div class="desc">Find all <strong>References</strong></div></div>
+          <div class="row"><div class="keys"><kbd>gI</kbd> (Mac) / <kbd>gi</kbd> (Win)</div><div class="desc">Go to <strong>Implementation</strong> (great for Go interfaces &amp; Rust traits)</div></div>
+          <div class="row"><div class="keys"><kbd>gy</kbd></div><div class="desc">Go to <strong>Type Definition</strong></div></div>
+          <div class="row"><div class="keys"><kbd>K</kbd></div><div class="desc">Hover docs &amp; type signature</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>cr</kbd> / <kbd>F2</kbd></div><div class="desc"><strong>Live Inc-Rename</strong> across workspace</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ca</kbd></div><div class="desc"><strong>Code Actions</strong> (imports, extract fn, quick fixes)</div></div>
+          <div class="row"><div class="keys"><kbd>]d</kbd> / <kbd>[d</kbd> · <kbd>]e</kbd> / <kbd>[e</kbd></div><div class="desc">Jump next/prev diagnostic · error only</div></div>
+          <div class="row"><div class="keys"><kbd>gl</kbd> · <kbd>Space</kbd><kbd>xx</kbd></div><div class="desc">Line diagnostic float · <strong>Trouble</strong> diagnostics panel</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>uh</kbd> (Win: <kbd>th</kbd>)</div><div class="desc">Toggle <strong>Inlay Hints</strong></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: GO / RUST / PYTHON -->
+  <div id="tab-langs" class="panel">
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-head"><h2>Go</h2><span class="pill go">gopls + delve</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys">Save</div><div class="desc">Auto-runs <strong>goimports + gofumpt</strong> + <strong>golangci-lint</strong></div></div>
+          <div class="row"><div class="keys"><kbd>gI</kbd></div><div class="desc">Jump between interface &amp; struct implementations</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ca</kbd></div><div class="desc">Fill struct, add JSON tags (<code>gomodifytags</code>), implement interface (<code>impl</code>)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>tr</kbd></div><div class="desc">Run nearest test with <code>-v -race -count=1</code></div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>tt</kbd> / <kbd>tT</kbd></div><div class="desc">Run all tests in file / whole project</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>td</kbd></div><div class="desc"><strong>Debug nearest Go test</strong> in Delve</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ts</kbd> / <kbd>to</kbd></div><div class="desc">Toggle Neotest tree summary / open output</div></div>
+        </div>
+        <div class="tip"><strong>Indent &amp; Guide:</strong> Real tabs (4-width), 120-col ruler, full <code>staticcheck</code> + parameter/type inlay hints enabled.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Rust</h2><span class="pill rs">rustaceanvim + clippy</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys">Save</div><div class="desc"><strong>rustfmt</strong> + live <strong>Clippy</strong> diagnostics + proc-macros</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>cR</kbd></div><div class="desc"><strong>Rust Code Action</strong> (grouped fixes &amp; assists)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>cE</kbd></div><div class="desc"><strong>Explain Error</strong> (<code>rustc --explain</code> popup)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>cM</kbd></div><div class="desc"><strong>Expand Macro</strong> recursively under cursor</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>cC</kbd> / <kbd>cP</kbd></div><div class="desc">Open <code>Cargo.toml</code> / Jump to parent module</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>tR</kbd></div><div class="desc">Pick &amp; run <strong>Rust Runnables</strong> (bins/tests/examples)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>dr</kbd></div><div class="desc">Pick &amp; debug <strong>Rust Debuggables</strong> via <code>codelldb</code></div></div>
+          <div class="row"><div class="keys">Cargo.toml</div><div class="desc"><strong>crates.nvim</strong> version completion, hover docs &amp; upgrades</div></div>
+        </div>
+        <div class="tip"><strong>Hint:</strong> Sticky <code>treesitter-context</code> keeps your <code>impl Trait for Struct</code> header visible while scrolling deep methods.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Python</h2><span class="pill py">basedpyright + ruff + iron</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys">Save</div><div class="desc"><strong>ruff_organize_imports</strong> + <strong>ruff_format</strong> (88 cols)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>cv</kbd></div><div class="desc"><strong>VenvSelect</strong> switch <code>.venv</code> / <code>uv</code> interpreter</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>rr</kbd> / <kbd>rR</kbd></div><div class="desc">Open IPython REPL split (auto-uses <code>.venv</code>/<code>uv</code>) / Restart</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>rb</kbd> / <kbd>rB</kbd></div><div class="desc">Send <code># %%</code> cell / Send cell &amp; jump to next</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>rl</kbd> / <kbd>rv</kbd></div><div class="desc">Send current line / visual selection to REPL</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>r]</kbd> / <kbd>r[</kbd></div><div class="desc">Jump next / previous <code># %%</code> cell marker</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>tr</kbd> / <kbd>dPt</kbd></div><div class="desc">Run nearest <strong>pytest</strong> / Debug pytest method (<code>debugpy</code>)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ri</kbd> / <kbd>rq</kbd></div><div class="desc">Interrupt (Ctrl-C) / Close REPL</div></div>
+        </div>
+        <div class="tip"><strong>Quant workflow:</strong> Put <code># %%</code> headers in any <code>.py</code> script — they highlight automatically and run cell-by-cell like Jupyter!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: WORKFLOWS -->
+  <div id="tab-flows" class="panel">
+    <div class="flow">
+      <div class="section-title" style="color:var(--mauve);">AI Sidekick CLI Workflow (MacBook — Claude / Codex / OpenCode)</div>
+      <div class="steps">
+        <div class="step"><div class="keys"><kbd>Space</kbd><kbd>as</kbd></div><div class="s-title">1. Pick CLI Agent</div><div class="s-sub">Choose installed <code>claude</code>, <code>codex</code>, or <code>opencode</code></div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="keys"><kbd>Space</kbd><kbd>aa</kbd> · <kbd>Ctrl-.</kbd></div><div class="s-title">2. Toggle / Focus Split</div><div class="s-sub">Opens right side split; <kbd>Ctrl-.</kbd> jumps in/out from any mode</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="keys"><kbd>Space</kbd><kbd>av</kbd> · <kbd>at</kbd> · <kbd>af</kbd></div><div class="s-title">3. Pipe Exact Context</div><div class="s-sub">Send visual selection, cursor symbol, or whole file path</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="keys"><kbd>Space</kbd><kbd>ap</kbd></div><div class="s-title">4. Prompt Library</div><div class="s-sub">Explain, fix diagnostics, review, optimize, write tests</div></div>
+      </div>
+      <div class="tip" style="margin-top:10px;border-left-color:var(--mauve);"><strong>Zero lag by design:</strong> Inline ghost-text (Copilot/Minuet) is OFF so completion stays instant. When your CLI agent edits a file, <code>autoread</code> refreshes Neovim automatically.</div>
+    </div>
+
+    <div class="flow">
+      <div class="section-title" style="color:var(--red);">Debugging Loop (DAP — Delve / CodeLLDB / Debugpy)</div>
+      <div class="steps">
+        <div class="step"><div class="keys"><kbd>F9</kbd> · <kbd>Space</kbd><kbd>dB</kbd></div><div class="s-title">1. Set Breakpoint</div><div class="s-sub">Normal or conditional expression</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="keys"><kbd>F5</kbd> · <kbd>Space</kbd><kbd>td</kbd></div><div class="s-title">2. Launch / Debug Test</div><div class="s-sub">DAP UI + inline virtual values open automatically</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="keys"><kbd>F10</kbd> / <kbd>F11</kbd> / <kbd>S-F11</kbd></div><div class="s-title">3. Step Through</div><div class="s-sub">Over / Into / Out</div></div>
+        <div class="arrow">→</div>
+        <div class="step"><div class="keys"><kbd>Space</kbd><kbd>de</kbd> · <kbd>du</kbd> · <kbd>dt</kbd></div><div class="s-title">4. Inspect &amp; Stop</div><div class="s-sub">Eval expr under cursor · Toggle UI · Terminate</div></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-head"><h2>Git &amp; Hunk Surgery</h2><span class="pill">LazyGit + Gitsigns</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>gg</kbd></div><div class="desc"><strong>LazyGit</strong> full TUI (Mac; <kbd>Space gs</kbd> Fugitive on Win)</div></div>
+          <div class="row"><div class="keys"><kbd>]h</kbd> / <kbd>[h</kbd></div><div class="desc">Jump next / prev changed hunk (<kbd>]c</kbd>/<kbd>[c</kbd> on Win)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ghs</kbd> / <kbd>ghr</kbd></div><div class="desc">Stage / Reset hunk (<kbd>Space hs/hr</kbd> on Win)</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>ghp</kbd> / <kbd>ghb</kbd></div><div class="desc">Preview hunk inline / Full git blame</div></div>
+          <div class="row"><div class="keys"><kbd>ih</kbd> (text-object)</div><div class="desc">Select inner git hunk (e.g. <kbd>vih</kbd>, <kbd>dih</kbd>)</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Terminal &amp; Session Power</h2><span class="pill">Ghostty + tmux</span></div>
+        <div class="rows">
+          <div class="row"><div class="keys"><kbd>Ctrl-/</kbd> (Mac) · <kbd>Ctrl-s</kbd> (Win)</div><div class="desc">Toggle floating / bottom terminal</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>qs</kbd> / <kbd>ql</kbd></div><div class="desc">Restore project session / last session (Mac)</div></div>
+          <div class="row"><div class="keys"><kbd>Ctrl-h/j/k/l</kbd></div><div class="desc">Move across Neovim splits &amp; tmux panes</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>bd</kbd> / <kbd>bo</kbd></div><div class="desc">Close buffer / close all other buffers</div></div>
+          <div class="row"><div class="keys"><kbd>Space</kbd><kbd>st</kbd></div><div class="desc">Search all <code>TODO / FIXME / HACK</code> comments</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MAC VS WINDOWS -->
+  <div id="tab-compare" class="panel">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:20%;">Area</th>
+          <th style="width:36%;">MacBook (LazyVim v16)</th>
+          <th style="width:36%;">Work Windows (Offline Standalone)</th>
+          <th style="width:8%;">Parity</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Plugin Install</strong></td>
+          <td><code>lazy.nvim</code> + Mason auto-installs plugins &amp; LSPs online</td>
+          <td>Zero-network <code>nvim-windows-offline.zip</code> + <code>install-windows.bat</code> (pure Lua plugins bundled)</td>
+          <td class="diff">By design</td>
+        </tr>
+        <tr>
+          <td><strong>Go / Rust / Python LSP</strong></td>
+          <td><code>gopls</code>, <code>rustaceanvim</code> (clippy), <code>basedpyright</code> + <code>ruff</code></td>
+          <td><code>gopls</code>, <code>rust_analyzer</code> (clippy), <code>basedpyright</code>/<code>pyright</code> + <code>ruff</code> (skips <code>G:\</code> &amp; UNC)</td>
+          <td class="same">Aligned</td>
+        </tr>
+        <tr>
+          <td><strong>Format on Save</strong></td>
+          <td><code>goimports+gofumpt</code>, <code>rustfmt</code>, <code>ruff_organize_imports+ruff_format</code></td>
+          <td>Identical via <code>conform.nvim</code></td>
+          <td class="same">100%</td>
+        </tr>
+        <tr>
+          <td><strong>Editing &amp; Clipboard</strong></td>
+          <td><code>jk</code>, <code>&lt;C-d&gt;zz</code>, Visual <code>J/K</code>, <code>&lt;leader&gt;y/p/x</code>, <code>s/S</code> Flash</td>
+          <td>Identical keymaps &amp; Flash jump</td>
+          <td class="same">100%</td>
+        </tr>
+        <tr>
+          <td><strong>Completion</strong></td>
+          <td><code>blink.cmp</code> (<kbd>Tab</kbd> accept, <kbd>Enter</kbd> newline, <kbd>C-j/k</kbd>)</td>
+          <td><code>nvim-cmp</code> pure Lua (<kbd>Tab</kbd> accept, <kbd>Enter</kbd> newline, <kbd>C-j/k</kbd>)</td>
+          <td class="same">Same keys</td>
+        </tr>
+        <tr>
+          <td><strong>File Explorer (<kbd>Space e</kbd>)</strong></td>
+          <td>Snacks file tree + Nerd Font icons</td>
+          <td>Built-in <code>netrw</code> (<code>:Ex</code>), ASCII-safe icons (<code>have_nerd_font=false</code>)</td>
+          <td class="diff">Offline safe</td>
+        </tr>
+        <tr>
+          <td><strong>Harpoon 2</strong></td>
+          <td><kbd>Space H</kbd> pin · <kbd>Space h</kbd> menu · <kbd>Space 1-9</kbd></td>
+          <td><kbd>Space a</kbd> (or <kbd>H</kbd>) pin · <kbd>Space o</kbd> menu · <kbd>Space 1-9</kbd></td>
+          <td class="same">Aligned</td>
+        </tr>
+        <tr>
+          <td><strong>Python <code># %%</code> REPL</strong></td>
+          <td><code>iron.nvim</code> (<kbd>Space r*</kbd>), auto-detects <code>.venv</code> / <code>uv</code> / <code>ipython</code></td>
+          <td><code>iron.nvim</code> (<kbd>Space r*</kbd>), uses <code>ipython</code> / <code>python</code> on PATH</td>
+          <td class="same">100%</td>
+        </tr>
+        <tr>
+          <td><strong>Debug &amp; Tests</strong></td>
+          <td><code>F5–F11</code> + <code>&lt;leader&gt;d*</code> + Neotest (<code>&lt;leader&gt;t*</code>)</td>
+          <td><code>F5–F11</code> + <code>&lt;leader&gt;d*</code> + <code>&lt;leader&gt;dt</code> (Go test) + <code>:make</code> (<code>&lt;leader&gt;m</code>)</td>
+          <td class="same">Aligned</td>
+        </tr>
+        <tr>
+          <td><strong>AI Integration</strong></td>
+          <td><code>sidekick.nvim</code> CLI bridge (<code>claude</code>/<code>codex</code>/<code>opencode</code>)</td>
+          <td>Disabled (air-gapped / corporate offline)</td>
+          <td class="diff">Mac only</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+<script>
+  const tabs = document.querySelectorAll(".tab");
+  const panels = document.querySelectorAll(".panel");
+  const filterInput = document.getElementById("filterInput");
+
+  function showTab(name) {
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    panels.forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+  }
+
+  tabs.forEach(t => t.addEventListener("click", () => {
+    filterInput.value = "";
+    applyFilter("");
+    showTab(t.dataset.tab);
+  }));
+
+  function applyFilter(q) {
+    const term = q.trim().toLowerCase();
+    if (!term) {
+      document.querySelectorAll(".row, .leader-tile, .step, tbody tr").forEach(el => {
+        el.classList.remove("hidden", "search-hit");
+      });
+      document.querySelectorAll(".card, .flow, .leader-map").forEach(el => el.classList.remove("hidden"));
+      return;
+    }
+    // When searching, show all panels so every matching shortcut appears immediately
+    panels.forEach(p => p.classList.add("active"));
+    tabs.forEach(t => t.classList.remove("active"));
+
+    document.querySelectorAll(".row, .leader-tile, .step, tbody tr").forEach(el => {
+      const match = el.textContent.toLowerCase().includes(term);
+      el.classList.toggle("hidden", !match);
+      el.classList.toggle("search-hit", match);
+    });
+    document.querySelectorAll(".card").forEach(card => {
+      const anyVisible = card.querySelector(".row:not(.hidden)") !== null;
+      card.classList.toggle("hidden", !anyVisible);
+    });
+    document.querySelectorAll(".leader-map").forEach(box => {
+      const anyVisible = box.querySelector(".leader-tile:not(.hidden)") !== null;
+      box.classList.toggle("hidden", !anyVisible);
+    });
+    document.querySelectorAll(".flow").forEach(flow => {
+      const anyVisible = flow.querySelector(".step:not(.hidden)") !== null;
+      flow.classList.toggle("hidden", !anyVisible);
+    });
+  }
+
+  filterInput.addEventListener("input", e => applyFilter(e.target.value));
+</script>
+</body>
+</html>
